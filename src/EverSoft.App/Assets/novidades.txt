@@ -1,3 +1,9 @@
+## V3.3
+- Mais seguro com vários PCs: dois computadores atualizando a mesma planilha ou o mesmo JSON da rede ao mesmo tempo não estragam mais o arquivo um do outro.
+- Se o estado.json estiver estragado, o EverSoft guarda uma cópia (estado.json.corrompido-...) antes de começar de novo, para as abas e a Justifica poderem ser recuperadas.
+- Corrigido: raramente, salvar o estado enquanto outra tarefa rodava dava erro.
+- O erros.log não cresce mais sem limite: passou de 1 MB, vira erros.old.log.
+
 ## V3.2
 - O botão Sincronizar (F5) agora também relê as pastas de fotos dos alunos: foto nova aparece sem fechar e abrir o EverSoft.
 

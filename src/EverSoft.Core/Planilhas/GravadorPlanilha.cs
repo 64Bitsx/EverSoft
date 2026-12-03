@@ -121,15 +121,17 @@ public class GravadorPlanilha
     {
         FazerBackup(caminho);
         string pasta = Path.GetDirectoryName(caminho) ?? "";
-        string tmp = Path.Combine(pasta, "." + Path.GetFileNameWithoutExtension(caminho) + ".eversoft-tmp" + Path.GetExtension(caminho));
+        // Nome único: dois PCs gravando a mesma planilha não podem dividir o mesmo temporário.
+        string tmp = Path.Combine(pasta, $".{Path.GetFileNameWithoutExtension(caminho)}.eversoft-tmp-{Guid.NewGuid():N}{Path.GetExtension(caminho)}");
         try
         {
             wb.SaveAs(tmp);
             File.Move(tmp, caminho, overwrite: true);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e)
         {
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignora */ }
+            if (e is not (IOException or UnauthorizedAccessException)) throw;
             throw new ArquivoEmUsoException($"Sem permissão para gravar '{Path.GetFileName(caminho)}' (arquivo aberto?).", e);
         }
 

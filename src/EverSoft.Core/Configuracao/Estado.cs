@@ -26,11 +26,15 @@ public class Estado
         try
         {
             if (File.Exists(caminho))
-                e = JsonSerializer.Deserialize<Estado>(File.ReadAllText(caminho), Json.Opcoes) ?? new Estado();
+                e = JsonSerializer.Deserialize<Estado>(LerComTentativas(caminho), Json.Opcoes) ?? new Estado();
         }
-        catch (Exception ex)
+        catch (JsonException ex)
         {
-            Log.Erro($"estado.json inválido: {ex.Message}");
+            // Guarda o arquivo estragado antes que a próxima gravação o substitua por um estado vazio:
+            // assim as abas e a Justifica ainda podem ser recuperadas à mão.
+            string copia = $"{caminho}.corrompido-{DateTime.Now:yyyyMMdd_HHmmss}";
+            try { File.Copy(caminho, copia, overwrite: true); } catch { copia = "(não foi possível copiar)"; }
+            Log.Erro($"estado.json inválido: {ex.Message}. Cópia guardada em {copia}");
             e = new Estado();
         }
         e._caminho = caminho;
@@ -38,11 +42,36 @@ public class Estado
         return e;
     }
 
+    /// <summary>
+    /// Lê o arquivo tentando algumas vezes: um erro de leitura passageiro (rede, antivírus)
+    /// não pode ser tratado como arquivo estragado, senão o estado bom seria substituído por um vazio.
+    /// </summary>
+    private static string LerComTentativas(string caminho)
+    {
+        for (int tentativa = 1; ; tentativa++)
+        {
+            try { return File.ReadAllText(caminho); }
+            catch (IOException) when (tentativa < 5) { Thread.Sleep(200); }
+        }
+    }
+
     public void Salvar()
     {
         lock (_trava)
         {
-            Json.Salvar(_caminho, this);
+            // A tela e as tarefas em segundo plano mexem nas listas; se uma delas mudar no meio
+            // da serialização, o .NET lança InvalidOperationException ou ArgumentOutOfRangeException.
+            // O arquivo só é escrito depois de serializar, então basta tentar de novo.
+            string conteudo;
+            for (int tentativa = 1; ; tentativa++)
+            {
+                try { conteudo = JsonSerializer.Serialize(this, Json.Opcoes); break; }
+                catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException && tentativa < 10)
+                {
+                    Thread.Sleep(20);
+                }
+            }
+            Json.SalvarAtomico(_caminho, conteudo);
         }
     }
 }

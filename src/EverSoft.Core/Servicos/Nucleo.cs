@@ -311,7 +311,8 @@ public class Nucleo
     public int LimparFaixa(string codigo)
     {
         int antes = Estado.Justifica.Count;
-        Estado.Justifica.RemoveAll(r => Texto.NormalizarHorario(r.Horario) == codigo);
+        string alvo = Texto.NormalizarHorario(codigo);
+        Estado.Justifica.RemoveAll(r => Texto.NormalizarHorario(r.Horario) == alvo);
         Salvar();
         return antes - Estado.Justifica.Count;
     }
@@ -326,7 +327,6 @@ public class Nucleo
         return t.Replace("{NOME}", nome).Replace("{HORA}", hora).Replace("{CURSO}", curso) + Cfg.Lembrete.SufixoTexto;
     }
 
-    /// <summary>Monta a Agenda de lembretes: alunos da aba sem J, com telefones limpos.</summary>
     /// <summary>Pasta dos áudios da faixa atual: &lt;audios&gt;\Semana|Sabado\0745... (null fora de faixa).</summary>
     public string? PastaAudioAtual(DateTime? agora = null)
     {
@@ -334,6 +334,7 @@ public class Nucleo
         return f is null ? null : Path.Combine(Cfg.P("audios_lembretes"), f.Value.Dia, f.Value.Faixa);
     }
 
+    /// <summary>Monta a Agenda de lembretes: alunos da aba sem J, com telefones limpos.</summary>
     public List<ItemAgenda> PrepararLembretes(Slot slot, DateTime? agora = null)
     {
         string? rot = Faixas.RotuloHoraLembrete(agora ?? Agora());
