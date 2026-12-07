@@ -1,3 +1,8 @@
+## V3.4
+- Nova aba Disparos: escreva a mensagem do jeito que quiser (quebras de linha, espaços e emojis vão como estão) e, se quiser, marque uma imagem e/ou um áudio com o botão Escolher.
+- "Disparar para todos" envia para todos os alunos de todas as abas de horário, presenciais e EAD (cada número recebe uma vez só): primeiro a imagem, depois o áudio e por fim o texto. Sem imagem e sem áudio marcados, vai só o texto.
+- O texto e os arquivos escolhidos ficam guardados para o próximo disparo.
+
 ## V3.3
 - Mais seguro com vários PCs: dois computadores atualizando a mesma planilha ou o mesmo JSON da rede ao mesmo tempo não estragam mais o arquivo um do outro.
 - Se o estado.json estiver estragado, o EverSoft guarda uma cópia (estado.json.corrompido-...) antes de começar de novo, para as abas e a Justifica poderem ser recuperadas.

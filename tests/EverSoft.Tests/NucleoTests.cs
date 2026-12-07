@@ -127,6 +127,21 @@ public class NucleoTests : IDisposable
     }
 
     [Fact]
+    public void ColetarDisparos_pega_alunos_de_todas_as_abas_inclusive_com_J()
+    {
+        var n = _c.NovoNucleo(Segunda1330);
+        n.PreencherMatriculas();
+        var tarde = n.Slot("13h00 - 15h00")!;
+        tarde.Marcas[0] = true;   // Ana com J continua recebendo o disparo
+        var lista = n.ColetarDisparos();
+        Assert.Contains(("Ana Lima", "83998765432"), lista.Select(i => (i.Nome, i.Numero)));
+        Assert.Equal(lista.Count, lista.Select(i => i.Numero).Distinct().Count());
+        var esperados = n.Slots.SelectMany(s => n.Linhas(s)).Where(l => l.Nome != "")
+            .SelectMany(l => n.Hub.TelefonesContato(l.Nome)).Where(t => t.Trim() != "").Count();
+        Assert.True(lista.Count > 0 && lista.Count <= esperados);
+    }
+
+    [Fact]
     public void ColetarBoletins_so_quem_tem_aproveitamento()
     {
         var n = _c.NovoNucleo(Segunda1330);

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EverSoft.Core.Automacao;
 using EverSoft.Core.Configuracao;
 using EverSoft.Core.Dominio;
 using EverSoft.Core.Util;
@@ -172,4 +173,59 @@ public partial class MsgVM : ObservableObject
         _main.Nucleo.Cfg.Salvar();
         _main.Status("Mensagens salvas.");
     }
+}
+
+/// <summary>Aba Disparos: texto livre + imagem e/ou áudio para todos os alunos de todas as abas.</summary>
+public partial class DisparosVM : ObservableObject
+{
+    private readonly MainViewModel _main;
+    [ObservableProperty] private string _texto = "";
+    [ObservableProperty] private bool _usarImagem;
+    [ObservableProperty] private string _imagem = "";
+    [ObservableProperty] private bool _usarAudio;
+    [ObservableProperty] private string _audio = "";
+    [ObservableProperty] private string _resumo = "";
+    public DisparosVM(MainViewModel main) => _main = main;
+
+    public void Recarregar()
+    {
+        var d = _main.Nucleo.Cfg.Disparos;
+        (Texto, UsarImagem, Imagem, UsarAudio, Audio) = (d.Texto, d.UsarImagem, d.Imagem, d.UsarAudio, d.Audio);
+        AtualizarResumo();
+    }
+
+    public void AtualizarResumo()
+    {
+        int n;
+        try { n = _main.Nucleo.ColetarDisparos().Count; } catch { n = 0; }
+        Resumo = $"{n} contato(s) em todas as abas de horário (presencial e EAD)";
+    }
+
+    /// <summary>Guarda o texto e as escolhas no config.json (o texto vai exatamente como foi escrito).</summary>
+    public void Guardar()
+    {
+        var d = _main.Nucleo.Cfg.Disparos;
+        (d.Texto, d.UsarImagem, d.Imagem, d.UsarAudio, d.Audio) = (Texto, UsarImagem, Imagem.Trim(), UsarAudio, Audio.Trim());
+        try { _main.Nucleo.Cfg.Salvar(); } catch (Exception e) { EverSoft.Core.Util.Log.Erro("Disparos: " + e.Message); }
+    }
+
+    [RelayCommand]
+    private async Task EscolherImagem()
+    {
+        var c = await _main.Janelas.EscolherArquivo("Escolha a imagem", "Imagens", EnvioDisparos.ExtensoesImagem);
+        if (c is null) return;
+        Imagem = c; UsarImagem = true; Guardar();
+    }
+
+    [RelayCommand]
+    private async Task EscolherAudio()
+    {
+        var c = await _main.Janelas.EscolherArquivo("Escolha o áudio", "Áudios", EnvioDisparos.ExtensoesAudio);
+        if (c is null) return;
+        Audio = c; UsarAudio = true; Guardar();
+    }
+
+    [RelayCommand] private void Salvar() { Guardar(); _main.Status("Disparo salvo."); }
+
+    [RelayCommand] private Task Disparar() => _main.Disparar(this);
 }

@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using EverSoft.App.ViewModels;
 using EverSoft.Core.Automacao;
@@ -97,6 +98,20 @@ public partial class MainWindow : Window, IJanelas
 
     // ------------------------------------------------------------------ IJanelas
     public Task Mensagem(string texto) => Dialogo.Mensagem(this, texto);
+
+    public async Task<string?> EscolherArquivo(string titulo, string tipo, IReadOnlyList<string> extensoes)
+    {
+        var arquivos = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = titulo, AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new Avalonia.Platform.Storage.FilePickerFileType(tipo) { Patterns = extensoes.Select(e => "*" + e).ToList() },
+                new Avalonia.Platform.Storage.FilePickerFileType("Todos os arquivos") { Patterns = new[] { "*.*" } },
+            },
+        });
+        return arquivos.Count > 0 ? arquivos[0].TryGetLocalPath() : null;
+    }
     public Task<bool> Confirmar(string texto) => Dialogo.Confirmar(this, texto);
 
     public async Task CopiarTexto(string texto)
