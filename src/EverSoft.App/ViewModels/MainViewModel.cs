@@ -25,6 +25,8 @@ public interface IJanelas
     Task<bool> Configuracoes(AppConfig cfg);
     Task Tarefa(string titulo, Func<Action<string>, Task> trabalho);
     /// <summary>Janelinha de progresso de um envio pelo WhatsApp, com botão Parar.</summary>
+    /// <summary>Caixa de diálogo para escolher um arquivo. Devolve o caminho, ou null se cancelou.</summary>
+    Task<string?> EscolherArquivo(string titulo, string tipo, IReadOnlyList<string> extensoes);
     Task<ResultadoEnvio?> Envio(string titulo, Func<Action<string>, Action<int, int>, CancellationToken, Task<ResultadoEnvio>> trabalho);
 }
 
@@ -65,6 +67,7 @@ public partial class MainViewModel : ObservableObject
     public AgendaVM Agenda { get; }
     public BoletimVM Boletim { get; }
     public MsgVM Msg { get; }
+    public DisparosVM Disparos { get; }
 
     [ObservableProperty] private string _statusTexto = "Abrindo...";
     /// <summary>O painel do aluno só aparece nas abas de horário.</summary>
@@ -84,6 +87,7 @@ public partial class MainViewModel : ObservableObject
         Agenda = new AgendaVM(this);
         Boletim = new BoletimVM(this);
         Msg = new MsgVM(this);
+        Disparos = new DisparosVM(this);
         Painel.Copiar = CopiarTexto;
         EverSoft.App.Tema.Mudou += () =>
         {
@@ -172,9 +176,10 @@ public partial class MainViewModel : ObservableObject
         Abas.Add(new AbaVM("__agenda", "Agenda", "Lembretes", "FERRAMENTAS", "#2DD4BF", "IcCalendario", Agenda));
         Abas.Add(new AbaVM("__bol", "Boletim", "Aproveitamento", "FERRAMENTAS", "#2DD4BF", "IcGrafico", Boletim));
         Abas.Add(new AbaVM("__msg", "MSG", "Aviso em massa", "FERRAMENTAS", "#2DD4BF", "IcMensagem", Msg));
+        Abas.Add(new AbaVM("__disparos", "Disparos", "Texto, imagem e áudio", "FERRAMENTAS", "#2DD4BF", "IcEnviar", Disparos));
         for (int i = 0; i < Abas.Count; i++) Abas[i].PrimeiraDoGrupo = i == 0 || Abas[i - 1].Grupo != Abas[i].Grupo;
         _montandoAbas = false;
-        Justifica.Recarregar(); Agenda.Recarregar(); Boletim.Recarregar(); Msg.Recarregar();
+        Justifica.Recarregar(); Agenda.Recarregar(); Boletim.Recarregar(); Msg.Recarregar(); Disparos.Recarregar();
         AtualizarBadges();
         AbaSelecionada = Abas.FirstOrDefault(a => a.Id == antes) ?? Abas.FirstOrDefault();
     }
@@ -205,6 +210,7 @@ public partial class MainViewModel : ObservableObject
         MostrarPainel = value.Conteudo is SlotVM;
         if (value.Conteudo is SlotVM s) MostrarAluno(s, s.Selecionada);
         else if (value.Conteudo is JustificaVM j) j.Recarregar();
+        else if (value.Conteudo is DisparosVM d) d.AtualizarResumo();
     }
 
     /// <summary>Recalcula todas as telas (depois de gravar ou sincronizar).</summary>
@@ -415,6 +421,46 @@ public partial class MainViewModel : ObservableObject
                    r.Falhas.Count > 0 ? "#F59E0B" : "#16A34A");
             if (r.Falhas.Count > 0)
                 await Janelas.Mensagem($"{r.Enviados} de {r.Total} lembrete(s) enviados. Não foram:\n\n" + string.Join("\n", r.Falhas));
+        }
+        finally { _enviando = false; }
+    }
+
+    /// <summary>
+    /// Botão "Disparar para todos" da aba Disparos: todos os alunos de todas as abas de horário
+    /// (presenciais e EAD). Em cada conversa vai a imagem, depois o áudio (se marcados) e por fim o texto.
+    /// </summary>
+    public async Task Disparar(DisparosVM d)
+    {
+        if (_enviando) { await Janelas.Mensagem("Já há um envio pelo WhatsApp em andamento."); return; }
+        d.Guardar();
+        string? imagem = d.UsarImagem ? d.Imagem.Trim() : null;
+        string? audio = d.UsarAudio ? d.Audio.Trim() : null;
+        if (imagem == "") { await Janelas.Mensagem("Marque \"Enviar imagem\" só depois de escolher a imagem (botão Escolher)."); return; }
+        if (audio == "") { await Janelas.Mensagem("Marque \"Enviar áudio\" só depois de escolher o áudio (botão Escolher)."); return; }
+        string texto = d.Texto;
+        var erro = EnvioDisparos.Validar(texto, imagem, audio);
+        if (erro is not null) { await Janelas.Mensagem(erro); return; }
+        List<ItemDisparo> contatos;
+        try { contatos = Nucleo.ColetarDisparos(); }
+        catch (Exception e) { Log.Erro(e.ToString()); await Janelas.Mensagem(e.Message); return; }
+        if (contatos.Count == 0) { await Janelas.Mensagem("Nenhum aluno com telefone válido nas abas de horário."); return; }
+        var partes = new List<string>();
+        if (imagem is not null) partes.Add("a imagem " + Path.GetFileName(imagem));
+        if (audio is not null) partes.Add("o áudio " + Path.GetFileName(audio));
+        if (!string.IsNullOrWhiteSpace(texto)) partes.Add("o texto");
+        if (!await Janelas.Confirmar($"Vou enviar {string.Join(", depois ", partes)} para {contatos.Count} contato(s) de todas as abas de horário (presencial e EAD).\n\nDeixe o WhatsApp Web aberto e não mexa no computador durante o envio. Continuar?"))
+            return;
+        _enviando = true;
+        try
+        {
+            var cfg = Nucleo.Cfg.Whatsapp;
+            var r = await Janelas.Envio("Disparando mensagens",
+                (log, progresso, ct) => EnvioDisparos.EnviarAsync(WhatsApp, contatos, texto, imagem, audio, cfg, log, progresso, ct));
+            if (r is null) return;
+            Status($"{r.Enviados} de {r.Total} disparo(s) enviados{(r.Cancelado ? " (envio interrompido)" : "")}.",
+                   r.Falhas.Count > 0 ? "#F59E0B" : "#16A34A");
+            if (r.Falhas.Count > 0)
+                await Janelas.Mensagem($"{r.Enviados} de {r.Total} disparo(s) enviados. Não foram:\n\n" + string.Join("\n", r.Falhas));
         }
         finally { _enviando = false; }
     }

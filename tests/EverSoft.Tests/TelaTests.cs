@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using EverSoft.App.ViewModels;
 using EverSoft.App.Views;
 
@@ -36,7 +37,7 @@ public class TelaTests : IDisposable
         var vm = w.ViewModel;
         Esperar(() => vm.Abas.Count > 0 && !vm.Ocupado);
 
-        Assert.Equal(new[] { "07h45 - 09h40", "13h00 - 15h00", "Justifica", "Agenda", "Boletim", "MSG" }, vm.Abas.Select(a => a.Titulo));
+        Assert.Equal(new[] { "07h45 - 09h40", "13h00 - 15h00", "Justifica", "Agenda", "Boletim", "MSG", "Disparos" }, vm.Abas.Select(a => a.Titulo));
         vm.AbaSelecionada = vm.Abas[1];
         var slot = (SlotVM)vm.Abas[1].Conteudo;
         Assert.Equal("2 PCs usados", slot.Usados);
@@ -53,6 +54,25 @@ public class TelaTests : IDisposable
         vm.AbaSelecionada = vm.Abas.First(a => a.Id == "__just");
         Assert.False(vm.MostrarPainel);
         Assert.Equal("13:00 ÀS 15:00", vm.Justifica.Faixa);
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void Aba_Disparos_abre_e_guarda_o_texto_como_foi_escrito()
+    {
+        var nucleo = _c.NovoNucleo(new DateTime(2026, 11, 23, 13, 30, 0));
+        var w = new MainWindow(nucleo);
+        w.Show();
+        var vm = w.ViewModel;
+        Esperar(() => vm.Abas.Count > 0 && !vm.Ocupado);
+        vm.AbaSelecionada = vm.Abas.First(a => a.Id == "__disparos");
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(w.GetVisualDescendants().OfType<DisparosView>().SingleOrDefault());
+        Assert.False(vm.MostrarPainel);
+        Assert.Contains("contato(s)", vm.Disparos.Resumo);
+        vm.Disparos.Texto = "  Oi! 😀\n\nLinha 2  ";
+        vm.Disparos.Guardar();
+        Assert.Equal("  Oi! 😀\n\nLinha 2  ", nucleo.Cfg.Disparos.Texto);
         w.Close();
     }
 

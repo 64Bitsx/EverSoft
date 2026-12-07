@@ -165,4 +165,53 @@ public class WhatsAppTests : IDisposable
         Assert.Contains("saiu da frente", r.Falhas[0]);
         Assert.DoesNotContain(so.Passos, p => p.StartsWith("digita"));
     }
+
+    // ------------------------------------------------------------------ Disparos
+    private static List<ItemDisparo> Contatos(params (string Nome, string Numero)[] c) =>
+        c.Select(x => new ItemDisparo { Nome = x.Nome, Numero = x.Numero }).ToList();
+
+    private string Arquivo(string nome) { string p = Path.Combine(_pasta, nome); File.WriteAllBytes(p, new byte[] { 1, 2, 3 }); return p; }
+
+    [Fact]
+    public async Task Disparo_manda_imagem_depois_audio_e_por_fim_o_texto_intacto()
+    {
+        string img = Arquivo("aviso.png"), aud = Arquivo("recado.ogg");
+        string texto = "  Olá! 😀🎉\n\nAmanhã   não tem aula.\n  — Prof";
+        var wa = new WhatsFalso();
+        var r = await EnvioDisparos.EnviarAsync(wa, Contatos(("Ana", "83991111111"), ("Bia", "83992222222")),
+            texto, img, aud, SemEspera, _ => { });
+        Assert.Equal(2, r.Enviados);
+        Assert.Equal(new[]
+        {
+            "abrir",
+            "83991111111|arquivo|aviso.png", "83991111111|arquivo|recado.ogg", "83991111111|texto|" + texto,
+            "83992222222|arquivo|aviso.png", "83992222222|arquivo|recado.ogg", "83992222222|texto|" + texto,
+        }, wa.Feito);
+    }
+
+    [Fact]
+    public async Task Disparo_sem_midia_manda_so_o_texto()
+    {
+        var wa = new WhatsFalso();
+        var r = await EnvioDisparos.EnviarAsync(wa, Contatos(("Ana", "83991111111")), "Só texto 👍", null, null, SemEspera, _ => { });
+        Assert.Equal(1, r.Enviados);
+        Assert.Equal(new[] { "abrir", "83991111111|texto|Só texto 👍" }, wa.Feito);
+    }
+
+    [Fact]
+    public async Task Disparo_so_com_imagem_nao_manda_texto_vazio()
+    {
+        string img = Arquivo("a.jpg");
+        var wa = new WhatsFalso();
+        await EnvioDisparos.EnviarAsync(wa, Contatos(("Ana", "83991111111")), "   ", img, null, SemEspera, _ => { });
+        Assert.Equal(new[] { "abrir", "83991111111|arquivo|a.jpg" }, wa.Feito);
+    }
+
+    [Fact]
+    public void Disparo_valida_arquivos_e_conteudo()
+    {
+        Assert.NotNull(EnvioDisparos.Validar("", null, null));
+        Assert.NotNull(EnvioDisparos.Validar("oi", Path.Combine(_pasta, "nao-existe.png"), null));
+        Assert.Null(EnvioDisparos.Validar("oi", null, null));
+    }
 }

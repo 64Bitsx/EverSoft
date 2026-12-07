@@ -101,6 +101,7 @@
             <DataTemplate DataType="vm:AgendaVM"><v:AgendaView/></DataTemplate>
             <DataTemplate DataType="vm:BoletimVM"><v:BoletimView/></DataTemplate>
             <DataTemplate DataType="vm:MsgVM"><v:MsgView/></DataTemplate>
+            <DataTemplate DataType="vm:DisparosVM"><v:DisparosView/></DataTemplate>
           </ContentControl.DataTemplates>
         </ContentControl>
 

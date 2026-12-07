@@ -384,6 +384,25 @@ public class Nucleo
         return Estado.Disparo;
     }
 
+    // ------------------------------------------------------------------ Disparos
+    /// <summary>
+    /// Todos os alunos de todas as abas de horário (presenciais e EAD), com os telefones limpos
+    /// e sem números repetidos (o aluno que está em duas abas recebe uma vez só).
+    /// </summary>
+    public List<ItemDisparo> ColetarDisparos()
+    {
+        var pares = new List<(string, string)>();
+        foreach (var s in Slots)
+            foreach (var l in Linhas(s))
+            {
+                string nome = l.Nome.Trim();
+                if (nome == "") continue;
+                foreach (var tel in Hub.TelefonesContato(nome))
+                    if (tel.Trim() != "") pares.Add((nome, tel.Trim()));
+            }
+        return Texto.TratarContatos(pares).Select(p => new ItemDisparo { Nome = p.Nome, Numero = p.Telefone }).ToList();
+    }
+
     public string? BoletimDoAluno(string nome)
     {
         var frac = Hub.Aproveitamento(nome);

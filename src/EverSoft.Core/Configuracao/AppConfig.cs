@@ -52,6 +52,7 @@ public class AppConfig
     public List<string> ModelosLembrete { get; set; } = new();
     public LembreteConfig Lembrete { get; set; } = new();
     public MsgConfig Msg { get; set; } = new();
+    public DisparosConfig Disparos { get; set; } = new();
     public BoletimConfig Boletim { get; set; } = new();
     public GradeConfig Grade { get; set; } = new();
     public BloqueioConfig Bloqueio { get; set; } = new();
@@ -198,6 +199,16 @@ public class LembreteConfig
     /// <summary>"audio" = áudio .ogg + "Aluno: Nome"; "texto" = modelos de texto.</summary>
     public string Modo { get; set; } = "audio";
     public string SufixoTexto { get; set; } = " E não esqueça de trazer Caderno, borracha, lápis e caneta na aula de hoje!";
+}
+
+/// <summary>Aba Disparos: o último texto e as mídias escolhidas ficam guardados.</summary>
+public class DisparosConfig
+{
+    public string Texto { get; set; } = "";
+    public bool UsarImagem { get; set; }
+    public string Imagem { get; set; } = "";
+    public bool UsarAudio { get; set; }
+    public string Audio { get; set; } = "";
 }
 
 public class MsgConfig

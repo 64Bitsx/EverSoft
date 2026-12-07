@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EverSoft.App.ViewModels"
+             x:Class="EverSoft.App.Views.DisparosView"
+             x:DataType="vm:DisparosVM">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
+      <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource Primaria}">
+        <PathIcon Data="{StaticResource IcEnviar}" Width="22" Height="22" Foreground="{DynamicResource PrimariaTexto}"/>
+      </Border>
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="titulo" Text="Disparos"/>
+        <TextBlock Classes="subtitulo" Text="{Binding Resumo}"/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+      <Button Classes="dourado" Command="{Binding DispararCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IcEnviar}"/><TextBlock Text="Disparar para todos"/></StackPanel></Button>
+      <Button Command="{Binding SalvarCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IcSalvar}"/><TextBlock Text="Salvar"/></StackPanel></Button>
+    </StackPanel>
+    <Border DockPanel.Dock="Bottom" Classes="cartao" Margin="0,12,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+        <CheckBox Grid.Row="0" Content="Enviar imagem" IsChecked="{Binding UsarImagem}" MinWidth="150"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Imagem}" Watermark="Nenhuma imagem escolhida" IsEnabled="{Binding UsarImagem}"/>
+        <Button Grid.Row="0" Grid.Column="2" Command="{Binding EscolherImagemCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IcCamera}"/><TextBlock Text="Escolher"/></StackPanel></Button>
+        <CheckBox Grid.Row="1" Content="Enviar áudio" IsChecked="{Binding UsarAudio}" MinWidth="150"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Audio}" Watermark="Nenhum áudio escolhido" IsEnabled="{Binding UsarAudio}"/>
+        <Button Grid.Row="1" Grid.Column="2" Command="{Binding EscolherAudioCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IcSino}"/><TextBlock Text="Escolher"/></StackPanel></Button>
+      </Grid>
+    </Border>
+    <Border Classes="cartao">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="rotulo" Margin="0,0,0,6"
+                   Text="MENSAGEM · vai exatamente como escrita (quebras de linha, espaços e emojis). A imagem e o áudio vão antes do texto."/>
+        <TextBox Text="{Binding Texto}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" MinHeight="180"
+                 VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 Watermark="Escreva aqui a mensagem do disparo..."/>
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>
